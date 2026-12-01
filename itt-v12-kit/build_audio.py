@@ -124,7 +124,10 @@ for k, line in enumerate(lines):
     else:
         clip = ht if 'huss, huss' in line.lower() else hs
         # silence before the AI huss stays; AI huss [s-0.03, e+0.03] is removed
-        cut_s = max(cursor, s - 0.03); cut_e = e + 0.03
+        # cut the whole gap between the lines around it, so no AI 'huss' residue survives
+        cut_s = max(cursor + 0.08, s - 0.03)
+        cut_e = (L[k + 1][0] - 0.08) if k + 1 < NL else max(e + 0.03, len(v) / SR)
+        cut_e = max(cut_e, e + 0.03) if k + 1 >= NL else max(cut_e, cut_s + 0.05)
         seg = v[int(cursor * SR):int(cut_s * SR)]
         outv.append(seg); t_out += len(seg) / SR
         gap = cut_e - cut_s
@@ -148,8 +151,8 @@ print('\nTOTAL', round(total, 2))
 ff('-i', f'{out}/voice_huss.wav', '-af', 'loudnorm=I=-15:TP=-1.5:LRA=7', '-ar', str(SR), f'{out}/voice_n.wav')
 ff('-i', music_in, '-af', 'loudnorm=I=-31:TP=-6', '-ar', str(SR), '-ac', '2', f'{out}/music_n.wav')
 ff('-i', f'{out}/voice_n.wav', '-i', f'{out}/music_n.wav', '-filter_complex',
-   f'[1:a]atrim=0:{total},afade=t=out:st={total - 1.5}:d=1.5[m];[0:a]pan=stereo|c0=c0|c1=c0[v];'
-   f'[m][v]sidechaincompress=threshold=0.03:ratio=3:attack=20:release=300[md];[v][md]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95',
+   f'[1:a]atrim=0:{total},afade=t=out:st={total - 1.5}:d=1.5[m];[0:a]pan=stereo|c0=c0|c1=c0,asplit=2[vo][vsc];'
+   f'[m][vsc]sidechaincompress=threshold=0.03:ratio=3:attack=20:release=300[md];[vo][md]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95',
    '-ar', str(SR), '-c:a', 'pcm_s16le', f'{out}/final_audio.wav')
 
 # 6. timeline
