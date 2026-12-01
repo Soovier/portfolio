@@ -14,8 +14,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def ff(*a):
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *a], check=True)
 
-# 1. speed 1.2x without pitch change
-ff('-i', voice_in, '-af', 'atempo=1.2', '-ar', str(SR), '-ac', '1', f'{out}/voice_fast.wav')
+# 1. speed up without pitch change (guide says 1.2x; 1.07 keeps Stephen's 1:45 length)
+TEMPO = float(os.environ.get('V12_TEMPO', '1.07'))
+ff('-i', voice_in, '-af', f'atempo={TEMPO}', '-ar', str(SR), '-ac', '1', f'{out}/voice_fast.wav')
 v, _ = sf.read(f'{out}/voice_fast.wav', dtype='float32')
 
 # 2. VAD islands + whisper
